@@ -153,7 +153,7 @@ background:linear-gradient(180deg,#ffe97a,var(--y2));border:3px solid var(--line
 <nav><div class="wrap nav-in">
   <a href="#home" class="logo"><i>✦</i><span>jafarx<b>store.</b></span></a>
   <div class="links" id="links">
-    <a href="#home">Beranda</a><a href="#products">Produk</a><a href="#clips">🎬 Content Clips</a><a href="#how">Cara Order</a><a href="#faq">FAQ</a><a href="#visitors" class="vis">👥 Kunjungan</a>
+    <a href="#home">Beranda</a><a href="#products">Produk</a><a href="#clips">🎬 Content Clips</a><a href="#how">Cara Order</a><a href="#faq">FAQ</a><a href="#" data-open="mine">📦 Pesanan Saya</a><a href="#visitors" class="vis">👥 Kunjungan</a>
   </div>
   <button class="menu-btn" id="mb" aria-label="Menu">☰</button>
 </div></nav>
@@ -288,7 +288,7 @@ for(const [id,k] of [["#v1","clips"],["#v2","ebook"]]){const v=$(id);v.src=VID[k
 let n=1;try{n=(+localStorage.getItem("jx_v")||0)+1;localStorage.setItem("jx_v",n)}catch(e){}
 $("#vc").textContent=n;
 
-const DANA="082315093988",OWNER="6282315093988",ENDPOINT=""; /* ENDPOINT: isi URL server sendiri jika hosting di luar claude.ai */
+const DANA="082315093988",OWNER="6282315093988",ENDPOINT="https://script.google.com/macros/s/AKfycbx6vGu80aWN8EnUmChlZejnI1JXyuVxkwWTojV44NJ9t8YUFEWEOPiefCWf5_OmFFlj/exec";const EP=ENDPOINT.includes("ISI_URL")?"":ENDPOINT; /* ENDPOINT: isi URL server sendiri jika hosting di luar claude.ai */
 const cap=async n=>{try{return await window.claude?.use(n)}catch(e){return null}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const opts=sel=>P.map(p=>`<option${p.n==sel?" selected":""}>${esc(p.n)}</option>`).join("");
@@ -296,17 +296,21 @@ const md=$("#md");
 function show(t,s,h){$("#mt").textContent=t;$("#ms").textContent=s||"";$("#mbody").innerHTML=h;md.classList.add("on");$("#splash").classList.remove("on")}
 $("#mx").onclick=()=>md.classList.remove("on");
 function shrink(f){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{let w=900,q=.7,s;for(;;){const c=document.createElement("canvas"),r=Math.min(1,w/im.width);c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);s=c.toDataURL("image/jpeg",q);if(s.length<150000||w<300)break;w*=.8;q*=.9}ok(s)};im.onerror=no;im.src=URL.createObjectURL(f)})}
-async function save(r){r.at=Date.now();r.status="baru";
- if(ENDPOINT){await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(r)});return"ok"}
- const u=await cap("user"),db=await cap("db");if(!db||!u)throw new Error("nodb");const uid=await u.id(),id="o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ref=db.collection("orders").doc(uid);let it=[];
- try{it=((await ref.get()).data()||{}).items||[]}catch(e){}
- it=it.map(x=>{const{proof,...o}=x;return o});it.push({id,...r});await ref.set({uid,items:it});return id}
+const ld=()=>{try{return JSON.parse(localStorage.getItem("jx_o")||"[]")}catch(e){return[]}};
+const waLink=(o,id)=>"https://wa.me/"+OWNER+"?text="+encodeURIComponent("[CS Jafarx Store] "+(o.type=="order"?"Order baru":o.type=="komplain"?"Komplain produk":"Permintaan metode bayar lain")+"\nKode: "+id+"\nProduk: "+(o.produk||"-")+(o.pilihan?"\nPilihan: "+o.pilihan:"")+(o.nominal?"\nNominal: Rp "+o.nominal:"")+(o.metode?"\nMetode: "+o.metode:"")+(o.detail?"\nMasalah: "+o.detail:"")+"\nNama: "+(o.nama||"-")+"\nKontak: "+o.kontak+"\n(Bukti transfer dilampirkan di chat ini)");
+async function save(r){r.at=Date.now();r.status="baru";const id="o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ try{const{proof,...o}=r;const L=ld();L.unshift({id,...o});localStorage.setItem("jx_o",JSON.stringify(L.slice(0,30)))}catch(e){}
+ try{if(EP)await fetch(EP,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({id,...r})});
+  else{const u=await cap("user"),db=await cap("db");if(u&&db){const uid=await u.id(),ref=db.collection("orders").doc(uid);let it=[];try{it=((await ref.get()).data()||{}).items||[]}catch(e){}
+   it=it.map(x=>{const{proof,...o}=x;return o});it.push({id,...r});await ref.set({uid,items:it})}}}catch(e){if(EP)throw e}
+ return id}
+function mine(){const L=ld();show("Pesanan Saya","Tercatat di perangkat ini",L.length?L.map(o=>`<div class="ord"><b>${esc(o.produk||o.type)}</b><span>${new Date(o.at).toLocaleString("id-ID")} · Kode ${esc(o.id)}</span><span>Status: ⏳ Menunggu verifikasi CS</span><a class="btn green" target="_blank" rel="noopener" href="${waLink(o,o.id)}">📲 Kirim ulang ke WhatsApp Admin</a></div>`).join(""):"<p>Belum ada pesanan.</p>")}
 const NAME='<label>Nama <em>(opsional)</em><input name="nama" autocomplete="name"></label>';
 const KON='<label>WhatsApp atau Email <em>(wajib, untuk pengiriman produk)</em><input name="kontak" required placeholder="0812xxxx / nama@email.com"></label>';
 function form(type,title,sub,body,btn,done){show(title,sub,`<form id="f" style="display:grid;gap:12px">${body}<p class="err" id="er"></p><button class="btn green" id="sb">${btn}</button></form>`);
  $("#f").onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));const b=$("#sb");b.disabled=true;b.textContent="Mengirim…";$("#er").textContent="";
   try{const file=f.bukti&&f.bukti.files[0];const r={type,...d};delete r.bukti;if(file)r.proof=await shrink(file);const id=await save(r);
-   $("#mbody").innerHTML=`<div class="ok"><div style="font-size:54px">✅</div><h3>Terkirim ke CS!</h3><p>${done}</p><p><small>Kode: ${esc(id)}</small></p><button class="btn" id="tc">💬 Tanya CS</button></div>`;$("#tc").onclick=()=>cs()}
+   $("#mbody").innerHTML=`<div class="ok"><div style="font-size:54px">✅</div><h3>Tercatat di CS!</h3><p>${done}</p>${EP?`<p>Pesananmu sudah diterima CS dan diteruskan ke admin. Tunggu produk dikirim ke kontakmu ya.</p>`:`<p><b>Langkah terakhir:</b> ketuk tombol di bawah. Pesan dari CS sudah terisi otomatis, tinggal tekan Kirim di WhatsApp dan lampirkan bukti transfer.</p><a class="btn green" target="_blank" rel="noopener" href="${waLink(r,id)}">📲 Kirim ke WhatsApp Admin</a>`}<p><small>Kode: ${esc(id)} · Lihat di menu Pesanan Saya</small></p><button class="btn" id="tc">💬 Tanya CS</button></div>`;$("#tc").onclick=()=>cs()}
   catch(x){b.disabled=false;b.textContent=btn;$("#er").textContent=x.message=="nodb"?"Sistem pesanan belum aktif di halaman ini. Coba lagi nanti atau hubungi admin.":"Gagal mengirim. Cek file/koneksi lalu coba lagi."}}}
 function buy(n){const p=P.find(x=>x.n==n)||P[0];if(p.v.length<2)return buy2(p,0);
  show("Pilih Paket",p.n,p.v.map((x,i)=>`<button class="btn ${i?"yellow":"green"}" data-v="${i}" style="justify-content:space-between">${esc(x.l)}<b>${rp(x.pr)}</b></button>`).join(""));
@@ -341,7 +345,7 @@ async function admin(){const u=await cap("user"),db=await cap("db");if(!db||!(aw
  const s=await db.collection("orders").get();const L=s.docs.flatMap(d=>(d.data().items||[])).sort((a,b)=>b.at-a.at);
  $("#mbody").innerHTML=L.length?L.map(o=>{return`<div class="ord"><b>${esc(o.type)} · ${esc(o.produk||"")}</b><span>${new Date(o.at).toLocaleString("id-ID")}</span><span>Nama: ${esc(o.nama||"-")} · Kontak: ${esc(o.kontak||"-")}</span>${o.nominal?`<span>Nominal: Rp ${esc(o.nominal)}</span>`:""}${o.metode?`<span>Metode: ${esc(o.metode)}</span>`:""}${o.detail?`<span>${esc(o.detail)}</span>`:""}${o.proof?`<img src="${o.proof}" alt="bukti">`:""}<a class="btn white" target="_blank" rel="noopener" href="https://wa.me/${OWNER}?text=${encodeURIComponent(o.type+" | "+(o.produk||"")+" | "+(o.kontak||"")+" | "+(o.nominal||o.metode||o.detail||""))}">Salin ke WA saya</a></div>`}).join(""):"<p>Belum ada pesanan.</p>"}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-buy],[data-open],[data-go]");if(!b)return;
- if(b.dataset.buy){e.preventDefault();buy(b.dataset.buy)}else if(b.dataset.open){e.preventDefault();b.dataset.open=="cs"?cs():komplain()}else{$("#splash").classList.remove("on");location.hash=b.dataset.go}});
+ if(b.dataset.buy){e.preventDefault();buy(b.dataset.buy)}else if(b.dataset.open){e.preventDefault();({cs,komplain,mine})[b.dataset.open]()}else{$("#splash").classList.remove("on");location.hash=b.dataset.go}});
 $("#csb").onclick=cs;
 if(!sessionStorage.getItem("jx_s")){$("#splash").classList.add("on");try{sessionStorage.setItem("jx_s",1)}catch(e){}}
 if(location.hash=="#admin")admin();
